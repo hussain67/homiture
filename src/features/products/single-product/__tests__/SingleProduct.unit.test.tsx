@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { useParams } from "react-router-dom";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import SingleProduct from "../SingleProduct";
+import SelectProduct from "../SelectProduct";
 import { useSingleProduct } from "../useSingleProduct";
 
 vi.mock("react-router-dom", async () => {
@@ -16,7 +17,7 @@ vi.mock("@/components/Spinner", () => ({
 	default: () => <div>Loading...</div>
 }));
 vi.mock("../SelectProduct", () => ({
-	default: ({ productInfo }: { productInfo: { title: string } }) => <div>Product: {productInfo.title}</div>
+	default: vi.fn(({ productInfo }: { productInfo: { title: string } }) => <div>Product: {productInfo.title}</div>)
 }));
 const mockedUseSingleProducts = vi.mocked(useSingleProduct);
 const mockedUseParams = vi.mocked(useParams);
@@ -24,6 +25,7 @@ const mockedUseParams = vi.mocked(useParams);
 describe("SingleProduct - unit test", () => {
 	beforeEach(() => {
 		mockedUseParams.mockReturnValue({ productId: "123" });
+		vi.mocked(SelectProduct).mockClear();
 	});
 	it("renders Spinner while loading", () => {
 		mockedUseSingleProducts.mockReturnValue({
@@ -56,6 +58,20 @@ describe("SingleProduct - unit test", () => {
 
 		expect(screen.getByText("Product could not be loaded")).toBeInTheDocument();
 	});
+	it("does not render SelectProduct when product data is unavailable", () => {
+		mockedUseSingleProducts.mockReturnValue({
+			isLoading: false,
+			error: null,
+			productData: undefined
+		});
+
+		render(<SingleProduct />);
+
+		expect(SelectProduct).not.toHaveBeenCalled();
+	});
+
+	
+
 	it("renders SelectProduct when data is available", () => {
 		mockedUseSingleProducts.mockReturnValue({
 			isLoading: false,
@@ -83,5 +99,22 @@ describe("SingleProduct - unit test", () => {
 		render(<SingleProduct />);
 
 		expect(screen.getByText("Product: Modern Chair")).toBeInTheDocument();
+		expect(vi.mocked(SelectProduct).mock.calls[0][0]).toEqual({
+			productInfo: {
+				title: "Modern Chair",
+				company: "Ikea",
+				description: "",
+				featured: false,
+				createdAt: "",
+				updatedAt: "",
+				publishedAt: "",
+				category: "",
+				image: "",
+				price: "199",
+				shipping: true,
+				colors: []
+			},
+			productId: "123"
+		});
 	});
 });
