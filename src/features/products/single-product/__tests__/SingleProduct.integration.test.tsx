@@ -1,19 +1,20 @@
 import { screen } from "@testing-library/react";
+import { Route, Routes } from "react-router-dom";
+import renderWithProviders from "@/__tests__/Test-utils";
 import SingleProduct from "../SingleProduct";
-import RenderWithProviders from "@/__tests__/Test-utils";
-import { Routes, Route } from "react-router-dom";
-describe("Single product", () => {
-	test("Display a product", async () => {
-		RenderWithProviders(
+
+describe("SingleProduct integration", () => {
+	it("loads product data from the API and displays the product details", async () => {
+		renderWithProviders(
 			<Routes>
-				<Route
-					path="/api/products/:productId"
-					element={<SingleProduct />}
-				/>
+				<Route path="/products/:productId" element={<SingleProduct />} />
 			</Routes>,
-			{ route: "/api/products/123" }
+			{ route: "/products/123" }
 		);
 
-		expect(await screen.findByText("Modern Chair")).toBeInTheDocument();
+		expect(await screen.findByRole("heading", { name: "Modern Chair" })).toBeInTheDocument();
+		expect(screen.getByText("Ikea")).toBeInTheDocument();
+		expect(screen.getByText("A comfortable modern chair")).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Add Product" })).toBeInTheDocument();
 	});
 });
